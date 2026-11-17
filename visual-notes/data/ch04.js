@@ -1,0 +1,132 @@
+BOOK.add({
+  no: 4, part: "도커",
+  title: "컨테이너 다루기",
+  short: "컨테이너 조작",
+  one: "run으로 만들고, ls로 보고, logs·exec로 들여다보고, stop·rm으로 치운다",
+  terms: {
+    title: "이 장의 용어",
+    items: [
+      ["`container run`", "이미지에서 컨테이너를 ==만들고 + 시작하고 + 붙음== (create + start + attach)"],
+      ["`container ls`", "실행 중 컨테이너 목록. `--all` 이면 멈춘 것까지"],
+      ["`container stop` / `rm`", "정지 (PID1 종료) / 삭제. 정지해도 '종료됨'으로 남아 있음"],
+      ["`container logs`", "컨테이너가 표준 출력에 쓴 내용 보기. `--follow` 로 실시간"],
+      ["`container exec`", "==이미 실행 중인== 컨테이너에 새 명령어 실행"],
+      ["포트 공개", "`--publish 호스트:컨테이너` → 호스트에서 컨테이너 안 서버에 접속"],
+      ["포그라운드 / 백그라운드", "터미널을 붙잡고 실행 / `--detach` 로 떼어 놓고 실행"],
+    ],
+  },
+  cards: [
+    {
+      id: "4-states", sec: "도커 §5.1~5.2 · 15단계 Step01", title: "컨테이너 상태와 PID1",
+      fig: { h: 252, alt: "created에서 running으로, paused와 exited를 오가고, removing으로 사라진다", f: k => [
+        k.oval(80, 120, 62, 30, "created", { sub: "PID1 없음" }),
+        k.oval(280, 120, 70, 32, "running", { fill: "yellow", bold: true, sub: "PID1 실행" }),
+        k.oval(280, 30, 62, 24, "paused", { sub: "" }),
+        k.oval(500, 120, 62, 30, "exited", { sub: "PID1 없음" }),
+        k.oval(690, 120, 58, 26, "removing", { fill: "red", size: 13 }),
+        k.arrow(144, 120, 206, 120, { label: "start" }),
+        k.arrow(266, 88, 266, 58, { label: "pause", lx: -30, ly: 0 }),
+        k.arrow(294, 58, 294, 88, { label: "unpause", lx: 38, ly: 0 }),
+        k.arrow(352, 112, 436, 112, { label: "stop / PID1 끝" }),
+        k.path("M440 136 Q 390 170 344 136", { label: "start (PID1 재가동)", at: [392, 176] }),
+        k.arrow(564, 120, 630, 120, { label: "rm" }),
+        k.box(30, 196, 700, 46, "", { fill: "mint" }),
+        k.text(46, 220, "container run  =  create + start + attach   → 한 번에 running 까지", { mono: true, size: 13 }),
+      ] },
+      pts: [
+        "· 7가지 상태: created · ==running== · paused · restarting · ==exited== · dead · removing",
+        "  · restarting · removing 은 잠깐 지나가는 상태, dead (종료 실패)는 지우는 수밖에",
+        "· 컨테이너 정지 ↔ PID1 종료 는 한 세트: 정지하면 PID1 끝, PID1 끝나면 정지",
+        "· !!차이!! unpause 는 ==기존 PID1 재개==, exited → start 는 ==PID1을 새로 실행==",
+        "· 실무: 멈춘 걸 살리기보다 `--rm` 으로 지우고 새로 만드는 편이 깔끔",
+      ],
+      end: "*결국, 상태가 헷갈리면 'PID1이 살아 있나?'만 보면 된다",
+    },
+    {
+      id: "4-run-options", sec: "도커 §6~§10", title: "container run 옵션 지도",
+      fig: { h: 290, alt: "container run에 붙이는 주요 옵션 여섯 개와 각각의 용도", f: k => {
+        const rows = [
+          ["--name db", "이름 붙이기", "ID 대신 이름으로 stop · rm", "7장"],
+          ["--rm", "종료 시 자동 삭제", "같은 이름 다시 쓸 때 충돌 X", "7장"],
+          ["-it", "대화형 (stdin + 터미널)", "bash · python 셸 조작", "8장"],
+          ["-p 8080:80", "포트 공개 (호스트:컨테이너)", "브라우저에서 접속", "9장"],
+          ["-e KEY=값", "환경 변수 전달", "MySQL 비밀번호 · 시간대", "10장"],
+          ["-d", "백그라운드 실행", "터미널을 안 뺏김", "10장"],
+        ];
+        const o = [k.box(20, 10, 160, 30, "옵션", { r: 0, fill: "yellow", bold: true, size: 13 }), k.box(180, 10, 230, 30, "의미", { r: 0, fill: "yellow", bold: true, size: 13 }), k.box(410, 10, 250, 30, "언제", { r: 0, fill: "yellow", bold: true, size: 13 }), k.box(660, 10, 80, 30, "도커", { r: 0, fill: "yellow", bold: true, size: 13 })];
+        rows.forEach((r, i) => { const y = 40 + i * 36; o.push(k.box(20, y, 160, 36, r[0], { r: 0, mono: true, size: 13, fill: "mint" }), k.box(180, y, 230, 36, r[1], { r: 0, size: 13 }), k.box(410, y, 250, 36, r[2], { r: 0, size: 13 }), k.box(660, y, 80, 36, r[3], { r: 0, size: 12, tc: "muted" })); });
+        o.push(k.red(20, 278, "순서: docker container run [옵션들] 이미지 [명령어]", { size: 16 }));
+        return o;
+      } },
+      pts: [
+        "· `--name` 없으면 무작위 이름 → 매번 `ls` 로 확인해야 해서 불편",
+        "· `--rm` 없이 같은 `--name` 으로 두 번 run → ==이름 중복 오류== (종료된 컨테이너가 남아 있어서)",
+        "· `-it` = `--interactive` (표준 입력 연결) + `--tty` (유사 터미널) → 순서 바꿔 `-ti` 도 같음",
+        "· 이미지 뒤에 명령어를 주면 ==기본 명령어 대신== 그걸 실행 → `docker run ruby ruby -e 'puts 1+2'`",
+      ],
+      end: "*결국, run 한 줄 = 이름 · 수명 · 입출력 · 포트 · 설정 · 위치를 정하는 문장",
+      cmd: [
+        "$ docker container run --name web --rm --detach --publish 8080:80 nginx",
+        "# 브라우저에서 http://localhost:8080 → Welcome to nginx!",
+        "$ docker container ls",
+        "CONTAINER ID  IMAGE  ...  PORTS                  NAMES",
+        "a1b2c3d4e5f6  nginx  ...  0.0.0.0:8080->80/tcp   web",
+        "$ docker container stop web     # --rm 이라 자동 삭제",
+      ],
+    },
+    {
+      id: "4-publish", sec: "도커 §9 · 15단계 Step04.2", title: "포트 공개 --publish",
+      fig: { h: 240, alt: "호스트의 8080 포트로 들어온 요청이 컨테이너의 80 포트로 전달된다", f: k => [
+        k.box(20, 20, 720, 190, "", { fill: "paper" }), k.text(34, 40, "호스트머신", { bold: true, size: 14 }),
+        k.oval(84, 120, 56, 30, "브라우저", { fill: "orange" }),
+        k.box(250, 96, 90, 48, ":8080", { mono: true, fill: "yellow", bold: true }),
+        k.box(440, 50, 280, 140, "", { fill: "mint" }), k.text(454, 70, "Nginx 컨테이너 (격리)", { size: 13, bold: true }),
+        k.box(470, 96, 90, 48, ":80", { mono: true, fill: "yellow", bold: true }),
+        k.box(590, 96, 110, 48, "nginx", { mono: true }),
+        k.arrow(142, 120, 246, 120, { label: "localhost:8080", ls: 11, ly: -14 }),
+        k.arrow(342, 120, 466, 120, { label: "-p 8080:80", color: "red", lc: "red", ls: 13 }),
+        k.arrow(562, 120, 586, 120),
+        k.red(250, 228, "왼쪽 = 호스트, 오른쪽 = 컨테이너", { size: 16 }),
+      ] },
+      pts: [
+        "· 컨테이너는 기본이 ==격리== → 호스트에서도 안의 서버에 바로 못 들어감",
+        "· `--publish 호스트포트:컨테이너포트` 로 구멍을 뚫어 연결 (==포트 매핑==)",
+        "· `container ls` 의 `PORTS` 에 `0.0.0.0:8080->80/tcp` 로 보임",
+        "· 15단계: 의도적으로 포트를 열지 않는 한 ==호스트 바깥에서 컨테이너 접속 불가==",
+      ],
+      end: "*결국, -p는 호스트에 낸 창문. 왼쪽이 바깥, 오른쪽이 안",
+    },
+    {
+      id: "4-logs-exec", sec: "도커 §11 · 15단계 Step02", title: "logs와 exec로 안을 들여다보기",
+      fig: { h: 250, alt: "run은 새 컨테이너를 만들고, exec는 실행 중인 컨테이너에 새 프로세스를 추가하며, logs는 표준 출력을 보여준다", f: k => [
+        k.box(20, 20, 220, 90, "container run", { mono: true, fill: "yellow", bold: true, sub: "새 컨테이너 + 새 PID1" }),
+        k.box(20, 130, 220, 90, "container exec", { mono: true, fill: "mint", bold: true, sub: "있는 컨테이너에 프로세스 추가" }),
+        k.box(310, 30, 260, 190, "", { fill: "paper" }), k.text(324, 50, "실행 중인 db 컨테이너", { bold: true, size: 13 }),
+        k.box(336, 66, 210, 36, "PID1  postgres", { mono: true, fill: "orange", size: 13 }),
+        k.box(336, 116, 210, 36, "PID 80  bash", { mono: true, fill: "mint", size: 13 }),
+        k.box(336, 166, 210, 36, "표준 출력 (로그)", { size: 13, dash: true }),
+        k.arrow(242, 175, 332, 134, { color: "teal" }),
+        k.arrow(548, 184, 610, 184),
+        k.box(614, 160, 130, 48, "container logs", { mono: true, size: 12, fill: "blue" }),
+        k.red(590, 66, "SSH 아님!", { size: 18 }),
+        k.red(590, 94, "bash를 하나 더\n띄운 것", { size: 15 }),
+      ] },
+      pts: [
+        "· `--detach` 로 띄우면 오류가 화면에 안 보임 → ==`container logs`== 로 확인 (`--follow` 실시간)",
+        "· `container exec db head /etc/os-release` → 실행 중인 컨테이너 안에서 명령",
+        "· `exec -it db bash` 로 셸 → 서버에 SSH 접속한 것 같지만 실제론 ==bash 프로세스 추가==",
+        "· run vs exec: run은 ==새 컨테이너==, exec는 ==기존 컨테이너== (상태 · 파일 그대로)",
+        "· 15단계: 리눅스는 다중 사용자 OS지만 컨테이너는 사용자 인증을 뺀 단일 사용자처럼 씀",
+      ],
+      end: "*결국, 밖에서 보는 건 logs, 안에 들어가 보는 건 exec",
+      cmd: [
+        "$ docker container run --name db --rm --detach --env POSTGRES_PASSWORD=secret postgres",
+        "$ docker container logs --follow db        # Ctrl+C로 빠져나옴",
+        "$ docker container exec db head -n 2 /etc/os-release",
+        "PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"",
+        "$ docker container exec --interactive --tty db bash",
+        "root@3f2a...:/# ps aux      # PID1 = postgres",
+      ],
+    },
+  ],
+});
